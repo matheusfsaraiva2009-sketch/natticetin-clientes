@@ -7,11 +7,17 @@
   flex-direction: column;
   background: #fff;
   border-radius: 12px;
-  overflow: hidden;
+  /* overflow: hidden removido — impedia o modal de position:fixed funcionar corretamente */
+  overflow: visible;
   transition: transform 0.28s ease, box-shadow 0.28s ease;
   animation: fadeInUp 0.45s ease both;
   box-shadow: 0 2px 12px rgba(121, 92, 73, 0.08);
   border: 1px solid rgba(121, 92, 73, 0.10);
+}
+
+/* Clip apenas para a imagem (que precisa de overflow hidden para o border-radius) */
+.product-card__image-wrap {
+  border-radius: 12px 12px 0 0;
 }
 
 .product-card:hover {
@@ -34,6 +40,7 @@
   aspect-ratio: 3/4;
   overflow: hidden;
   background: var(--bg-secondary, #f5f0eb);
+  border-radius: 12px 12px 0 0;
 }
 
 .product-card__image {
@@ -323,6 +330,7 @@
   /* Imagem um pouco mais curta em mobile */
   .product-card__image-wrap {
     aspect-ratio: 4/5;
+    border-radius: 10px 10px 0 0;
   }
 
   .product-card__body {
@@ -618,4 +626,19 @@
     height: 48px;
     font-size: 1.2rem;
   }
+}
+
+/* ── Desabilita hover-transform em dispositivos touch para evitar layout shift ── */
+@media (hover: none) {
+  .product-card:hover {
+    transform: none;
+    box-shadow: 0 2px 12px rgba(121, 92, 73, 0.08);
+  }
+}
+
+/* ── Garante que o overlay do modal cubra a viewport inteira ── */
+.qty-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
 }
