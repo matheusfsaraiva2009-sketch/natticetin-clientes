@@ -136,6 +136,7 @@ const pageTitles = {
   gifts:     'Brindes',
   losses:    'Perdas',
   stock:     'Estoque',
+  stickers:  'Adesivos',
   settings:  'Configurações'
 };
 
@@ -158,6 +159,7 @@ function nav(s) {
     gifts:     () => renderGifts(),
     losses:    () => renderLosses(),
     stock:     renderStock,
+    stickers:  () => {},   // calculadora é estática, não precisa de render
     settings:  renderSettings
   };
   if (renders[s]) renders[s]();
@@ -981,3 +983,94 @@ document.addEventListener('DOMContentLoaded', () => {
   // Render inicial
   renderDash();
 });
+
+// ── ADESIVOS — REGRA DE TRÊS ──────────────────────
+let r3Type = 'money'; // 'money' | 'qty' | 'pct'
+
+function setR3Type(type, btn) {
+  r3Type = type;
+  document.querySelectorAll('.r3-type-btns .f-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  calcR3();
+}
+
+function calcR3() {
+  const a = parseFloat(document.getElementById('r3-a').value);
+  const b = parseFloat(document.getElementById('r3-b').value);
+  const c = parseFloat(document.getElementById('r3-c').value);
+  const resultEl = document.getElementById('r3-result');
+  const formulaEl = document.getElementById('r3-formula');
+  const formulaTxt = document.getElementById('r3-formula-text');
+
+  // Precisamos de exatamente 3 valores para calcular o 4º
+  const known = [!isNaN(a), !isNaN(b), !isNaN(c)];
+  if (known.filter(Boolean).length < 3) {
+    resultEl.textContent = '—';
+    resultEl.className = 'r3-result';
+    formulaEl.style.display = 'none';
+    return;
+  }
+
+  // X = (B × C) / A
+  const x = (b * c) / a;
+
+  if (!isFinite(x) || isNaN(x)) {
+    resultEl.textContent = 'Inválido';
+    resultEl.className = 'r3-result r3-result--err';
+    formulaEl.style.display = 'none';
+    return;
+  }
+
+  let display = '';
+  if (r3Type === 'money') {
+    display = x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  } else if (r3Type === 'pct') {
+    display = x.toFixed(2).replace('.', ',') + '%';
+  } else {
+    display = x % 1 === 0 ? x.toFixed(0) : x.toFixed(2).replace('.', ',');
+    display += ' unid.';
+  }
+
+  resultEl.textContent = display;
+  resultEl.className = 'r3-result r3-result--ok';
+
+  // Fórmula
+  const bFmt = r3Type === 'money'
+    ? b.toLocaleString('pt-BR', { style:'currency', currency:'BRL' })
+    : b.toFixed(2).replace('.', ',');
+  formulaTxt.textContent = `(${bFmt} × ${c}) ÷ ${a} = ${display}`;
+  formulaEl.style.display = 'flex';
+}
+
+function resetR3() {
+  ['r3-a','r3-b','r3-c'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  const resultEl = document.getElementById('r3-result');
+  if (resultEl) { resultEl.textContent = '—'; resultEl.className = 'r3-result'; }
+  const formulaEl = document.getElementById('r3-formula');
+  if (formulaEl) formulaEl.style.display = 'none';
+}
+
+// ── ADESIVOS — CUSTO POR UNIDADE ─────────────────
+function calcCpu() {
+  const total = parseFloat(document.getElementById('cpu-total').value);
+  const qty   = parseFloat(document.getElementById('cpu-qty').value);
+  const resEl = document.getElementById('cpu-results');
+
+  if (isNaN(total) || isNaN(qty) || qty <= 0) {
+    resEl.style.display = 'none';
+    return;
+  }
+
+  const unit = total / qty;
+  const fmt = v => v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+
+  document.getElementById('cpu-unit').textContent  = fmt(unit);
+  document.getElementById('cpu-10').textContent   = fmt(unit * 10);
+  document.getElementById('cpu-100').textContent  = fmt(unit * 100);
+  resEl.style.display = 'block';
+}
+
+function resetCpu() {
+  ['cpu-total','cpu-qty'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  document.getElementById('cpu-results').style.display = 'none';
+}

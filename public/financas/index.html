@@ -65,6 +65,10 @@
     <div class="nav-item" data-s="stock" onclick="nav('stock')">
       <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14M5 8a2 2 0 1 0 0-4h14a2 2 0 1 0 0 4M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg>Estoque
     </div>
+    <div class="nav-sec">Ferramentas</div>
+    <div class="nav-item" data-s="stickers" onclick="nav('stickers')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>Adesivos
+    </div>
     <div class="nav-sec">Sistema</div>
     <div class="nav-item" data-s="settings" onclick="nav('settings')">
       <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Configurações
@@ -192,6 +196,131 @@
         <div><h1>Estoque</h1><p>Calculado automaticamente: Produção − Vendas − Brindes − Perdas</p></div>
       </div>
       <div class="card"><div class="tw"><table><thead><tr><th>Produto</th><th>Tamanho</th><th>Produzido</th><th>Vendido</th><th>Brinde</th><th>Perdas</th><th>Em Estoque</th></tr></thead><tbody id="stock-tb"></tbody></table></div><div id="stock-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14M5 8a2 2 0 1 0 0-4h14a2 2 0 1 0 0 4M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg><h3>Nenhum produto em estoque</h3><p>Registre produções para ver o estoque.</p></div></div>
+    </section>
+
+    <!-- ─── ADESIVOS ─── -->
+    <section class="section" id="sec-stickers">
+      <div class="ph">
+        <div>
+          <h1>Adesivos</h1>
+          <p>Calcule quantidades e custos de adesivos com regra de três</p>
+        </div>
+      </div>
+
+      <!-- Calculadora de Regra de Três -->
+      <div class="card sticker-calc-card">
+        <div class="ch">
+          <span class="ct">📐 Calculadora — Regra de Três</span>
+          <button class="btn btn-g btn-sm" onclick="resetR3()">Limpar</button>
+        </div>
+        <div class="cb">
+          <p class="r3-desc">Preencha três valores para descobrir o quarto (X). Ex: se <strong>100 adesivos</strong> custam <strong>R$ 25,00</strong>, quanto custam <strong>340 adesivos</strong>?</p>
+
+          <div class="r3-grid">
+            <!-- Coluna A -->
+            <div class="r3-col">
+              <div class="r3-label">Quantidade A</div>
+              <div class="ig">
+                <input type="number" id="r3-a" class="r3-input" placeholder="ex: 100" min="0" step="any" oninput="calcR3()">
+              </div>
+            </div>
+
+            <div class="r3-arrow">→</div>
+
+            <!-- Coluna B -->
+            <div class="r3-col">
+              <div class="r3-label">Valor B</div>
+              <div class="ig">
+                <span class="ip" id="r3-b-prefix">R$</span>
+                <input type="number" id="r3-b" class="r3-input" style="padding-left:28px" placeholder="ex: 25,00" min="0" step="any" oninput="calcR3()">
+              </div>
+            </div>
+          </div>
+
+          <div class="r3-divider">
+            <span>se</span>
+            <div class="r3-rule-line"></div>
+            <span>então</span>
+          </div>
+
+          <div class="r3-grid">
+            <!-- Coluna C -->
+            <div class="r3-col">
+              <div class="r3-label">Quantidade C</div>
+              <div class="ig">
+                <input type="number" id="r3-c" class="r3-input" placeholder="ex: 340" min="0" step="any" oninput="calcR3()">
+              </div>
+            </div>
+
+            <div class="r3-arrow">→</div>
+
+            <!-- Resultado X -->
+            <div class="r3-col">
+              <div class="r3-label">Resultado X</div>
+              <div class="r3-result" id="r3-result">—</div>
+            </div>
+          </div>
+
+          <!-- Fórmula visual -->
+          <div class="r3-formula" id="r3-formula" style="display:none">
+            <span class="r3-formula-label">Fórmula:</span>
+            <span id="r3-formula-text"></span>
+          </div>
+
+          <!-- Tipo de resultado -->
+          <div class="r3-type-row">
+            <label class="r3-type-label">Tipo do resultado:</label>
+            <div class="r3-type-btns">
+              <button class="f-btn active" id="r3-type-money" onclick="setR3Type('money', this)">R$ (valor)</button>
+              <button class="f-btn" id="r3-type-qty" onclick="setR3Type('qty', this)">unidades</button>
+              <button class="f-btn" id="r3-type-pct" onclick="setR3Type('pct', this)">% (porcentagem)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calculadora de Custo por Unidade -->
+      <div class="card">
+        <div class="ch">
+          <span class="ct">💰 Custo por Adesivo</span>
+          <button class="btn btn-g btn-sm" onclick="resetCpu()">Limpar</button>
+        </div>
+        <div class="cb">
+          <p class="r3-desc">Descubra o custo unitário de cada adesivo e simule o lucro por produto.</p>
+          <div class="r3-grid" style="margin-bottom:16px">
+            <div class="r3-col">
+              <div class="r3-label">Total pago (R$)</div>
+              <div class="ig">
+                <span class="ip">R$</span>
+                <input type="number" id="cpu-total" placeholder="ex: 45,00" min="0" step="any" style="padding-left:28px" oninput="calcCpu()">
+              </div>
+            </div>
+            <div class="r3-arrow">÷</div>
+            <div class="r3-col">
+              <div class="r3-label">Quantidade comprada</div>
+              <div class="ig">
+                <input type="number" id="cpu-qty" placeholder="ex: 300" min="1" step="1" oninput="calcCpu()">
+              </div>
+            </div>
+          </div>
+
+          <div class="cpu-results" id="cpu-results" style="display:none">
+            <div class="cpu-row">
+              <span class="cpu-key">Custo por adesivo:</span>
+              <span class="cpu-val" id="cpu-unit">—</span>
+            </div>
+            <div class="cpu-row">
+              <span class="cpu-key">Custo p/ 10 unidades:</span>
+              <span class="cpu-val" id="cpu-10">—</span>
+            </div>
+            <div class="cpu-row">
+              <span class="cpu-key">Custo p/ 100 unidades:</span>
+              <span class="cpu-val" id="cpu-100">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </section>
 
     <!-- ─── CONFIGURAÇÕES ─── -->
