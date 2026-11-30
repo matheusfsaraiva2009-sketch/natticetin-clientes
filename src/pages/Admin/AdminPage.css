@@ -1096,3 +1096,27 @@
 }
 
 
+
+/* ── Aba Finanças (iframe) ── */
+.finance-tab-wrapper {
+  /* Remove o padding do admin-content para a aba Finanças */
+  margin: calc(var(--space-8) * -1);
+  height: calc(100vh - 73px); /* 73px = altura do topbar desktop */
+  display: flex;
+  flex-direction: column;
+}
+
+.finance-tab-iframe {
+  width: 100%;
+  flex: 1;
+  border: none;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .finance-tab-wrapper {
+    margin: calc(var(--space-4) * -1);
+    /* No mobile não há topbar — apenas o header mobile fixo (~56px) */
+    height: calc(100dvh - 56px);
+  }
+}

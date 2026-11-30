@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Nat Cetim — Gestão</title>
+<meta name="description" content="Sistema de gestão simples para a Nat Cetim — controle de gastos, produção, vendas, brindes e estoque.">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<div class="app">
+<div class="sbo" id="sbo" onclick="closeSB()"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo" onclick="nav('dashboard')">
+    <svg class="logo-mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(253,250,245,.8)" stroke-width="1.8"/>
+      <circle cx="100" cy="100" r="87" fill="none" stroke="rgba(253,250,245,.35)" stroke-width="1"/>
+      <g transform="translate(100,82)">
+        <path d="M-33-18 Q-5-32 22-18 L26 4 L-37 4 Z" fill="rgba(253,250,245,.85)"/>
+        <ellipse cx="8" cy="-27" rx="5" ry="7" fill="rgba(253,250,245,.65)"/>
+        <circle cx="36" cy="-8" r="10" fill="none" stroke="rgba(253,250,245,.8)" stroke-width="2"/>
+        <circle cx="36" cy="-8" r="4" fill="rgba(253,250,245,.8)"/>
+        <rect x="-39" y="4" width="70" height="7" rx="2" fill="rgba(253,250,245,.65)"/>
+        <line x1="-30" y1="4" x2="-30" y2="20" stroke="rgba(253,250,245,.75)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M-50 7 Q-34 1 -16 7 Q-2 12 8 7" fill="none" stroke="rgba(253,250,245,.4)" stroke-width="1.5"/>
+        <path d="M14 7 Q30 1 44 7 Q54 10 60 7" fill="none" stroke="rgba(253,250,245,.4)" stroke-width="1.5"/>
+      </g>
+      <text x="100" y="141" text-anchor="middle" font-family="Georgia,serif" font-size="19" font-weight="bold" fill="rgba(253,250,245,.9)" letter-spacing="3">NAT CETIM</text>
+      <line x1="42" y1="150" x2="88" y2="150" stroke="rgba(253,250,245,.38)" stroke-width=".8"/>
+      <text x="100" y="154" text-anchor="middle" font-size="7" fill="rgba(253,250,245,.65)">&#9829;</text>
+      <line x1="112" y1="150" x2="158" y2="150" stroke="rgba(253,250,245,.38)" stroke-width=".8"/>
+      <text x="100" y="169" text-anchor="middle" font-family="Arial,sans-serif" font-size="6.5" fill="rgba(253,250,245,.42)" letter-spacing="2.5">UM TOQUE DE CUIDADO</text>
+    </svg>
+    <div class="brand-name">Nat Cetim</div>
+    <div class="brand-tag">um toque de cuidado</div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="nav-sec">Principal</div>
+    <div class="nav-item active" data-s="dashboard" onclick="nav('dashboard')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Resumo
+    </div>
+    <div class="nav-sec">Registros</div>
+    <div class="nav-item" data-s="expenses" onclick="nav('expenses')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Gastos
+    </div>
+    <div class="nav-item" data-s="production" onclick="nav('production')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>Produção
+    </div>
+    <div class="nav-item" data-s="sales" onclick="nav('sales')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Vendas
+    </div>
+    <div class="nav-item" data-s="gifts" onclick="nav('gifts')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Brindes
+    </div>
+    <div class="nav-item" data-s="losses" onclick="nav('losses')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Perdas
+    </div>
+    <div class="nav-sec">Estoque</div>
+    <div class="nav-item" data-s="stock" onclick="nav('stock')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14M5 8a2 2 0 1 0 0-4h14a2 2 0 1 0 0 4M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg>Estoque
+    </div>
+    <div class="nav-sec">Sistema</div>
+    <div class="nav-item" data-s="settings" onclick="nav('settings')">
+      <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Configurações
+    </div>
+  </nav>
+  <div class="sb-foot">Nat Cetim &copy; <span id="yr"></span></div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+  <header class="header">
+    <div class="hd-left">
+      <button class="menu-btn" id="menu-btn" onclick="toggleSB()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span id="page-title">Resumo</span>
+    </div>
+    <div class="hd-right"><span class="hd-date" id="hd-date"></span></div>
+  </header>
+
+  <div class="content">
+
+    <!-- ─── DASHBOARD ─── -->
+    <section class="section active" id="sec-dashboard">
+      <div class="sg" id="dash-stats"></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><span class="ct">Últimas Vendas</span><button class="btn btn-g btn-sm" onclick="nav('sales')">Ver todas</button></div>
+          <div class="cb" id="recent-sales"><div class="empty-inline">Nenhuma venda registrada.</div></div>
+        </div>
+        <div class="card">
+          <div class="ch"><span class="ct">Últimos Gastos</span><button class="btn btn-g btn-sm" onclick="nav('expenses')">Ver todos</button></div>
+          <div class="cb" id="recent-expenses"><div class="empty-inline">Nenhum gasto registrado.</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="ct">Estoque Atual</span><button class="btn btn-g btn-sm" onclick="nav('stock')">Ver estoque</button></div>
+        <div class="cb" id="dash-stock"></div>
+      </div>
+    </section>
+
+    <!-- ─── GASTOS (EXPENSES) ─── -->
+    <section class="section" id="sec-expenses">
+      <div class="ph">
+        <div><h1>Gastos</h1><p>Registre cada gasto da marca</p></div>
+        <div class="ph-r">
+          <button class="btn btn-p" id="btn-new-expense" onclick="openExpModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Novo Gasto
+          </button>
+        </div>
+      </div>
+      <div class="fb" id="exp-fb">
+        <button class="f-btn active" onclick="setEF('all',this)">Todos</button>
+        <button class="f-btn" onclick="setEF('material',this)">Material</button>
+        <button class="f-btn" onclick="setEF('embalagem',this)">Embalagem</button>
+        <button class="f-btn" onclick="setEF('frete',this)">Frete</button>
+        <button class="f-btn" onclick="setEF('divulgacao',this)">Divulgação</button>
+        <button class="f-btn" onclick="setEF('outro',this)">Outros</button>
+      </div>
+      <div class="total-bar" id="exp-total-bar"></div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody id="exp-tb"></tbody></table></div><div id="exp-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><h3>Nenhum gasto</h3><p>Clique em "Novo Gasto" para registrar.</p></div></div>
+    </section>
+
+    <!-- ─── PRODUÇÃO ─── -->
+    <section class="section" id="sec-production">
+      <div class="ph">
+        <div><h1>Produção</h1><p>Registre o que você fabricou</p></div>
+        <div class="ph-r">
+          <button class="btn btn-p" id="btn-new-prod" onclick="openProdModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar Produção
+          </button>
+        </div>
+      </div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Data</th><th>Produto</th><th>Tamanho</th><th>Quantidade</th><th></th></tr></thead><tbody id="prod-tb"></tbody></table></div><div id="prod-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4"/></svg><h3>Nenhuma produção</h3><p>Clique em "Registrar Produção" para começar.</p></div></div>
+    </section>
+
+    <!-- ─── VENDAS ─── -->
+    <section class="section" id="sec-sales">
+      <div class="ph">
+        <div><h1>Vendas</h1><p>Registre e acompanhe suas vendas</p></div>
+        <div class="ph-r">
+          <button class="btn btn-p" id="btn-new-sale" onclick="openSaleModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova Venda
+          </button>
+        </div>
+      </div>
+      <div class="fb" id="sale-fb">
+        <button class="f-btn active" onclick="setSF('all',this)">Todas</button>
+        <button class="f-btn" onclick="setSF('pago',this)">Pagas</button>
+        <button class="f-btn" onclick="setSF('pendente',this)">Pendentes</button>
+        <button class="f-btn" onclick="setSF('cancelado',this)">Canceladas</button>
+      </div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Data</th><th>Produto</th><th>Tam.</th><th>Qtd.</th><th>Preço Unit.</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody id="sales-tb"></tbody></table></div><div id="sales-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><h3>Nenhuma venda</h3><p>Clique em "Nova Venda" para registrar.</p></div></div>
+    </section>
+
+    <!-- ─── BRINDES ─── -->
+    <section class="section" id="sec-gifts">
+      <div class="ph">
+        <div><h1>Brindes</h1><p>Produtos entregues gratuitamente</p></div>
+        <div class="ph-r">
+          <button class="btn btn-p" id="btn-new-gift" onclick="openGiftModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Novo Brinde
+          </button>
+        </div>
+      </div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Data</th><th>Produto</th><th>Tamanho</th><th>Quantidade</th><th></th></tr></thead><tbody id="gifts-tb"></tbody></table></div><div id="gifts-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/></svg><h3>Nenhum brinde</h3><p>Clique em "Novo Brinde" para registrar.</p></div></div>
+    </section>
+
+    <!-- ─── PERDAS ─── -->
+    <section class="section" id="sec-losses">
+      <div class="ph">
+        <div><h1>Perdas</h1><p>Produtos perdidos ou danificados</p></div>
+        <div class="ph-r">
+          <button class="btn btn-p" id="btn-new-loss" onclick="openLossModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar Perda
+          </button>
+        </div>
+      </div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Data</th><th>Produto</th><th>Tamanho</th><th>Quantidade</th><th>Motivo</th><th></th></tr></thead><tbody id="losses-tb"></tbody></table></div><div id="losses-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg><h3>Nenhuma perda</h3><p>Registre aqui produtos perdidos ou danificados.</p></div></div>
+    </section>
+
+    <!-- ─── ESTOQUE ─── -->
+    <section class="section" id="sec-stock">
+      <div class="ph">
+        <div><h1>Estoque</h1><p>Calculado automaticamente: Produção − Vendas − Brindes − Perdas</p></div>
+      </div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Produto</th><th>Tamanho</th><th>Produzido</th><th>Vendido</th><th>Brinde</th><th>Perdas</th><th>Em Estoque</th></tr></thead><tbody id="stock-tb"></tbody></table></div><div id="stock-empty" class="empty" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14M5 8a2 2 0 1 0 0-4h14a2 2 0 1 0 0 4M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg><h3>Nenhum produto em estoque</h3><p>Registre produções para ver o estoque.</p></div></div>
+    </section>
+
+    <!-- ─── CONFIGURAÇÕES ─── -->
+    <section class="section" id="sec-settings">
+      <div class="ph"><div><h1>Configurações</h1><p>Configurações do sistema</p></div></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><span class="ct">Produtos Cadastrados</span></div>
+          <div class="cb">
+            <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Gerencie os produtos que aparecem nas seleções de produção, venda, brinde e perda.</p>
+            <div id="products-list" style="margin-bottom:14px"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" id="new-product-name" placeholder="Nome do produto (ex: Touca de cetim)" style="flex:1;min-width:150px">
+              <button class="btn btn-p" onclick="addProduct()">Adicionar</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="ch"><span class="ct">&#9729; Sincronização com Nuvem</span></div>
+            <div class="cb">
+              <div id="fb-status" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px;color:var(--text2)">
+                <span id="fb-dot" style="width:10px;height:10px;border-radius:50%;background:var(--border);flex-shrink:0"></span>
+                <span id="fb-msg">Verificando Firebase...</span>
+              </div>
+              <button class="btn btn-s" onclick="FSync.syncNow()" style="margin-right:8px">&#9729; Sincronizar Agora</button>
+              <button class="btn btn-g btn-sm" onclick="FSync.pull()">&#8659; Restaurar da Nuvem</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="ch"><span class="ct">Backup</span></div>
+            <div class="cb">
+              <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Exporte ou importe todos os dados.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-s" onclick="exportBackup()">Exportar Backup</button>
+                <label class="btn btn-s" style="cursor:pointer">Importar Backup<input type="file" accept=".json" onchange="importBackup(this)" style="display:none"></label>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><span class="ct" style="color:var(--err)">Zona de Risco</span></div>
+            <div class="cb">
+              <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Ações permanentes e irreversíveis.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="btn btn-warn" id="btn-clear-month" onclick="confirmClearMonth()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                  Limpar Dados do Mês
+                </button>
+                <button class="btn btn-d" onclick="confirmClearAll()">Apagar Todos os Dados</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- .content -->
+</div><!-- .main -->
+</div><!-- .app -->
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Gasto -->
+<div class="ov" id="ov-expense">
+  <div class="modal msm">
+    <div class="mh"><span class="mt" id="exp-modal-title">Novo Gasto</span><button class="mx" onclick="closeOv('ov-expense')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="mb">
+      <input type="hidden" id="e-id">
+      <div class="fg">
+        <div class="fgi"><label>Descrição *</label><input type="text" id="e-desc" placeholder="Ex: Cetim, Elástico, Embalagens..."></div>
+        <div class="fgi"><label>Categoria</label><select id="e-cat"><option value="material">Material (tecido, elástico, linha...)</option><option value="embalagem">Embalagem</option><option value="frete">Frete</option><option value="divulgacao">Divulgação</option><option value="equipamento">Equipamento</option><option value="outro">Outro</option></select></div>
+        <div class="fgi"><label>Data *</label><input type="date" id="e-date"></div>
+        <div class="fgi"><label>Valor *</label><div class="ig"><span class="ip">R$</span><input type="number" id="e-val" min="0" step="0.01" placeholder="0,00"></div></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn btn-s" onclick="closeOv('ov-expense')">Cancelar</button><button class="btn btn-p" onclick="saveExp()">Salvar</button></div>
+  </div>
+</div>
+
+<!-- Produção -->
+<div class="ov" id="ov-production">
+  <div class="modal msm">
+    <div class="mh"><span class="mt" id="prod-modal-title">Registrar Produção</span><button class="mx" onclick="closeOv('ov-production')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="mb">
+      <input type="hidden" id="p-id">
+      <div class="fg">
+        <div class="fgi"><label>Produto *</label><select id="p-prod"><option value="">Selecione...</option></select></div>
+        <div class="fgi"><label>Tamanho</label><select id="p-size"><option value="">— Sem tamanho —</option><option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="Único">Único</option><option value="Infantil">Infantil</option></select></div>
+        <div class="fgi"><label>Quantidade *</label><input type="number" id="p-qty" min="1" value="1" placeholder="1"></div>
+        <div class="fgi"><label>Data de Fabricação *</label><input type="date" id="p-date"></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn btn-s" onclick="closeOv('ov-production')">Cancelar</button><button class="btn btn-p" onclick="saveProd()">Salvar</button></div>
+  </div>
+</div>
+
+<!-- Venda -->
+<div class="ov" id="ov-sale">
+  <div class="modal msm">
+    <div class="mh"><span class="mt" id="sale-modal-title">Nova Venda</span><button class="mx" onclick="closeOv('ov-sale')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="mb">
+      <input type="hidden" id="s-id">
+      <div class="fg">
+        <div class="fgi"><label>Produto *</label><select id="s-prod" onchange="fillSalePrice()"><option value="">Selecione...</option></select></div>
+        <div class="fgi"><label>Tamanho</label><select id="s-size" onchange="fillSalePrice()"><option value="">— Sem tamanho —</option><option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="Único">Único</option><option value="Infantil">Infantil</option></select></div>
+        <div class="fgi"><label>Quantidade *</label><input type="number" id="s-qty" min="1" value="1" placeholder="1" oninput="fillSalePrice()"></div>
+        <div class="fgi"><label>Preço unitário cobrado *</label><div class="ig"><span class="ip">R$</span><input type="number" id="s-price" min="0" step="0.01" placeholder="0,00" oninput="calcSaleTotal()"></div></div>
+        <div class="fgi"><label>Total da Venda</label><div class="ig total-display" id="s-total-display">R$ 0,00</div></div>
+        <div class="fgi"><label>Data *</label><input type="date" id="s-date"></div>
+        <div class="fgi"><label>Situação do Pagamento</label><select id="s-status"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="cancelado">Cancelado</option></select></div>
+        <div class="fgi"><label>Observações</label><input type="text" id="s-notes" placeholder="Obs. opcionais..."></div>
+      </div>
+      <div class="price-hint" id="s-price-hint"></div>
+    </div>
+    <div class="mf"><button class="btn btn-s" onclick="closeOv('ov-sale')">Cancelar</button><button class="btn btn-p" onclick="saveSale()">Registrar Venda</button></div>
+  </div>
+</div>
+
+<!-- Brinde -->
+<div class="ov" id="ov-gift">
+  <div class="modal msm">
+    <div class="mh"><span class="mt" id="gift-modal-title">Novo Brinde</span><button class="mx" onclick="closeOv('ov-gift')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="mb">
+      <input type="hidden" id="g-id">
+      <div class="fg">
+        <div class="fgi"><label>Produto *</label><select id="g-prod"><option value="">Selecione...</option></select></div>
+        <div class="fgi"><label>Tamanho</label><select id="g-size"><option value="">— Sem tamanho —</option><option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="Único">Único</option><option value="Infantil">Infantil</option></select></div>
+        <div class="fgi"><label>Quantidade *</label><input type="number" id="g-qty" min="1" value="1" placeholder="1"></div>
+        <div class="fgi"><label>Data *</label><input type="date" id="g-date"></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn btn-s" onclick="closeOv('ov-gift')">Cancelar</button><button class="btn btn-p" onclick="saveGift()">Registrar Brinde</button></div>
+  </div>
+</div>
+
+<!-- Perda -->
+<div class="ov" id="ov-loss">
+  <div class="modal msm">
+    <div class="mh"><span class="mt" id="loss-modal-title">Registrar Perda</span><button class="mx" onclick="closeOv('ov-loss')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="mb">
+      <input type="hidden" id="l-id">
+      <div class="fg">
+        <div class="fgi"><label>Produto *</label><select id="l-prod"><option value="">Selecione...</option></select></div>
+        <div class="fgi"><label>Tamanho</label><select id="l-size"><option value="">— Sem tamanho —</option><option value="P">P</option><option value="M">M</option><option value="G">G</option><option value="GG">GG</option><option value="Único">Único</option><option value="Infantil">Infantil</option></select></div>
+        <div class="fgi"><label>Quantidade *</label><input type="number" id="l-qty" min="1" value="1" placeholder="1"></div>
+        <div class="fgi"><label>Data *</label><input type="date" id="l-date"></div>
+        <div class="fgi"><label>Motivo</label><select id="l-reason"><option value="danificado">Danificado</option><option value="defeituoso">Defeituoso</option><option value="perdido">Perdido</option><option value="outro">Outro</option></select></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn btn-s" onclick="closeOv('ov-loss')">Cancelar</button><button class="btn btn-d" onclick="saveLoss()">Registrar Perda</button></div>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="ov" id="ov-confirm">
+  <div class="modal msm">
+    <div class="mh"><span class="mt" id="con-title">Confirmar</span><button class="mx" onclick="closeOv('ov-confirm')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="mb"><p id="con-msg" style="font-size:14px;color:var(--text2);line-height:1.6"></p></div>
+    <div class="mf"><button class="btn btn-s" onclick="closeOv('ov-confirm')">Cancelar</button><button class="btn btn-d" id="con-ok">Confirmar</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="script.js"></script>
+</body>
+</html>
