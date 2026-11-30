@@ -330,3 +330,24 @@
     justify-content: center;
   }
 }
+
+/* ── Finance badge (pedidos confirmados) ── */
+.order-finance-badge {
+  font-size: 14px;
+  opacity: 0.75;
+  cursor: default;
+  user-select: none;
+}
+
+.order-finance-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-mocha);
+  background: rgba(107,158,107,0.08);
+  border: 1px solid rgba(107,158,107,0.25);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: var(--text-xs);
+  margin-top: var(--space-3) !important;
+}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { Order } from '../../types'
 import { subscribeToOrders, confirmOrder, rejectOrder } from '../../services/orders'
+import { registerOrderAsFinanceSale } from '../../utils/financeSync'
 import { formatCurrency } from '../../utils'
 import './OrdersTab.css'
 
@@ -39,6 +40,11 @@ export function OrdersTab() {
     setProcessingId(confirmModal.id)
     try {
       await confirmOrder(confirmModal.id)
+      // Registra automaticamente nas finanças (best-effort, não bloqueia UI)
+      void registerOrderAsFinanceSale({
+        ...confirmModal,
+        confirmedAt: new Date(),
+      })
       setConfirmModal(null)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao confirmar pedido.'
@@ -129,6 +135,9 @@ export function OrdersTab() {
                     <span className={`order-badge ${cls}`}>{label}</span>
                     {order.status === 'pending' && (
                       <span className="order-card__pulse" aria-hidden="true" />
+                    )}
+                    {order.status === 'confirmed' && (
+                      <span className="order-finance-badge" title="Registrado nas finanças">📊</span>
                     )}
                   </div>
                   <div className="order-card__header-right">
@@ -244,6 +253,9 @@ export function OrdersTab() {
               <p>Confirmar pedido <strong>#{confirmModal.id.slice(-6).toUpperCase()}</strong>?</p>
               <p className="form-hint" style={{ marginTop: 'var(--space-2)' }}>
                 O estoque será descontado automaticamente.
+              </p>
+              <p className="form-hint order-finance-note" style={{ marginTop: 'var(--space-2)' }}>
+                📊 A venda será registrada automaticamente nas <strong>Finanças</strong>.
               </p>
             </div>
             <div className="modal-footer">
