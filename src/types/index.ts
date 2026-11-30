@@ -76,6 +76,11 @@ export interface StoreSettings {
   heroTitle: string
   heroSubtitle: string
   primaryEmail: string
+  /**
+   * Quantidade mínima TOTAL de itens no carrinho para ativar preços de atacado
+   * globalmente (soma de todos os produtos). 0 ou undefined = desativado.
+   */
+  globalWholesaleMinQty?: number
 }
 
 export interface AdminUser {

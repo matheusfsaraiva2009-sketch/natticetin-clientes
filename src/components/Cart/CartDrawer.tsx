@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useCart } from '../../contexts/CartContext'
+import { useCart, calcEffectivePrice } from '../../contexts/CartContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { formatCurrency, generateWhatsappMessage, openWhatsapp } from '../../utils'
 import { validateCartItems } from '../../services/products'
@@ -15,19 +15,31 @@ interface CartDrawerProps {
 type CartStep = 'cart' | 'review'
 
 export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
-  const { items, totalItems, totalPrice, removeItem, updateQuantity, clearCart, updateItemsFromValidation } = useCart()
+  const { items, totalItems, removeItem, updateQuantity, clearCart, updateItemsFromValidation } = useCart()
   const { settings } = useSettings()
   const [step, setStep] = useState<CartStep>('cart')
   const [isValidating, setIsValidating] = useState(false)
   const [isSendingOrder, setIsSendingOrder] = useState(false)
   const [validationErrors, setValidationErrors] = useState<string[]>([])
 
+  const globalMinQty = settings.globalWholesaleMinQty ?? 0
+  const globalWholesaleActive = globalMinQty > 0 && totalItems >= globalMinQty
+
+  // Calcula o preço efetivo de cada item considerando atacado global + por item
+  function getEffectivePrice(item: CartItem): number {
+    return calcEffectivePrice(item, totalItems, globalMinQty)
+  }
+
+  // Total recalculado com atacado global aplicado
+  const totalPrice = items.reduce(
+    (sum, item) => sum + getEffectivePrice(item) * item.quantity,
+    0
+  )
+
   async function handleProceedToReview() {
     if (items.length === 0) return
-
     setIsValidating(true)
     setValidationErrors([])
-
     try {
       const results = await validateCartItems(
         items.map((i) => ({
@@ -37,52 +49,28 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
           quantity: i.quantity,
         }))
       )
-
       const errors: string[] = []
       const updatedItems: CartItem[] = [...items]
-
       results.forEach((result, index) => {
         if (!result.valid) {
-          // Se tem currentProduct, mostra aviso mas mantém o item
           if (result.currentProduct) {
             errors.push(`"${items[index].name}": ${result.reason}`)
-            // Atualiza preço se mudou
             if (result.reason?.includes('Preço atualizado')) {
-              updatedItems[index] = {
-                ...updatedItems[index],
-                price: result.currentProduct.price,
-              }
+              updatedItems[index] = { ...updatedItems[index], price: result.currentProduct.price }
             }
           }
-          // Se não tem currentProduct (produto não encontrado), ignora silenciosamente
-          // para não bloquear o cliente caso as regras do Firestore ainda não estejam publicadas
         }
       })
-
       if (errors.length > 0) {
         setValidationErrors(errors)
         updateItemsFromValidation(updatedItems)
-        // Avança mesmo com avisos — o cliente decide se quer continuar
       }
-
       setStep('review')
     } catch {
-      // Em caso de erro de conexão/permissão, avança para revisão sem bloquear
       setStep('review')
     } finally {
       setIsValidating(false)
     }
-  }
-
-  function getEffectivePrice(item: CartItem): number {
-    if (
-      item.wholesalePrice != null &&
-      item.wholesaleMinQty != null &&
-      item.quantity >= item.wholesaleMinQty
-    ) {
-      return item.wholesalePrice
-    }
-    return item.price
   }
 
   async function handleSendWhatsapp() {
@@ -90,12 +78,9 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
       alert('Número do WhatsApp não configurado. Entre em contato pela loja.')
       return
     }
-
     setIsSendingOrder(true)
     try {
-      // Salva o pedido no Firestore antes de abrir o WhatsApp
       const orderId = await createOrder(items)
-
       const message = generateWhatsappMessage(
         items.map((i) => ({
           name: i.name,
@@ -108,7 +93,6 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
         orderId,
         settings.brandName || undefined
       )
-
       openWhatsapp(settings.whatsappNumber, message)
       clearCart()
       handleClose()
@@ -131,29 +115,16 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
   return (
     <>
       {/* Backdrop */}
-      <div
-        className="cart-backdrop"
-        onClick={handleClose}
-        aria-hidden="true"
-      />
+      <div className="cart-backdrop" onClick={handleClose} aria-hidden="true" />
 
       {/* Drawer */}
-      <aside
-        className="cart-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Carrinho de compras"
-      >
+      <aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Carrinho de compras">
+
         {/* Header */}
         <div className="cart-drawer__header">
           {step === 'review' ? (
             <>
-              <button
-                onClick={() => setStep('cart')}
-                className="cart-drawer__back"
-                aria-label="Voltar ao carrinho"
-                id="btn-cart-back"
-              >
+              <button onClick={() => setStep('cart')} className="cart-drawer__back" aria-label="Voltar ao carrinho" id="btn-cart-back">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
                 </svg>
@@ -165,28 +136,16 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             <>
               <h2 className="cart-drawer__title">
                 Carrinho
-                {totalItems > 0 && (
-                  <span className="cart-drawer__count">{totalItems}</span>
-                )}
+                {totalItems > 0 && <span className="cart-drawer__count">{totalItems}</span>}
               </h2>
               {items.length > 0 && (
-                <button
-                  onClick={clearCart}
-                  className="cart-drawer__clear"
-                  aria-label="Limpar carrinho"
-                  id="btn-cart-clear"
-                >
+                <button onClick={clearCart} className="cart-drawer__clear" aria-label="Limpar carrinho" id="btn-cart-clear">
                   Limpar
                 </button>
               )}
             </>
           )}
-          <button
-            onClick={handleClose}
-            className="cart-drawer__close"
-            aria-label="Fechar carrinho"
-            id="btn-cart-close"
-          >
+          <button onClick={handleClose} className="cart-drawer__close" aria-label="Fechar carrinho" id="btn-cart-close">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
@@ -200,16 +159,26 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
               <div className="cart-drawer__empty-icon" aria-hidden="true">🛍️</div>
               <h3>Seu carrinho está vazio</h3>
               <p>Explore nosso catálogo e adicione produtos que você gostou.</p>
-              <button
-                onClick={handleClose}
-                className="btn btn-primary"
-                id="btn-cart-explore"
-              >
-                Ver catálogo
-              </button>
+              <button onClick={handleClose} className="btn btn-primary" id="btn-cart-explore">Ver catálogo</button>
             </div>
           ) : step === 'cart' ? (
             <>
+              {/* Banner de atacado global */}
+              {globalMinQty > 0 && (
+                <div className={`cart-drawer__wholesale-banner${globalWholesaleActive ? ' cart-drawer__wholesale-banner--active' : ''}`}>
+                  <span className="cart-drawer__wholesale-banner__icon">
+                    {globalWholesaleActive ? '🎉' : '📦'}
+                  </span>
+                  <span>
+                    {globalWholesaleActive ? (
+                      <><strong>Preço de atacado ativo!</strong> Você atingiu {totalItems} itens e está comprando com desconto.</>
+                    ) : (
+                      <>Adicione mais <strong>{globalMinQty - totalItems} {globalMinQty - totalItems === 1 ? 'item' : 'itens'}</strong> para ganhar preço de atacado em todos os produtos!</>
+                    )}
+                  </span>
+                </div>
+              )}
+
               {/* Erros de validação */}
               {validationErrors.length > 0 && (
                 <div className="alert alert-warning cart-drawer__validation-alert">
@@ -220,9 +189,7 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   <div>
                     <strong>Atenção! Itens atualizados:</strong>
                     <ul className="cart-drawer__error-list">
-                      {validationErrors.map((e, i) => (
-                        <li key={i}>{e}</li>
-                      ))}
+                      {validationErrors.map((e, i) => <li key={i}>{e}</li>)}
                     </ul>
                   </div>
                 </div>
@@ -234,6 +201,8 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   <CartItemRow
                     key={`${item.productId}__${item.size}`}
                     item={item}
+                    globalMinQty={globalMinQty}
+                    totalItems={totalItems}
                     onRemove={() => removeItem(item.productId, item.size)}
                     onUpdateQty={(qty) => updateQuantity(item.productId, qty, item.size)}
                   />
@@ -250,8 +219,16 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                 <p>Revise seu pedido abaixo. Ao clicar no botão, o WhatsApp abrirá com a mensagem preenchida. <strong>Você precisará pressionar "Enviar" no WhatsApp.</strong></p>
               </div>
 
+              {/* Banner atacado na revisão */}
+              {globalWholesaleActive && (
+                <div className="cart-drawer__wholesale-banner cart-drawer__wholesale-banner--active">
+                  <span className="cart-drawer__wholesale-banner__icon">🎉</span>
+                  <span><strong>Preço de atacado aplicado</strong> em todos os produtos do pedido!</span>
+                </div>
+              )}
+
               <div className="cart-drawer__review-items">
-              {items.map((item) => {
+                {items.map((item) => {
                   const effPrice = getEffectivePrice(item)
                   const isWholesale = effPrice !== item.price
                   return (
@@ -261,9 +238,7 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                           src={item.imageUrl}
                           alt={item.name}
                           className="cart-drawer__review-img"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none'
-                          }}
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                         />
                       )}
                       <div className="cart-drawer__review-info">
@@ -271,14 +246,10 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                         <span>{item.color} · {item.size}</span>
                         <span>
                           {item.quantity}x {formatCurrency(effPrice)}
-                          {isWholesale && (
-                            <span className="cart-drawer__wholesale-badge">Atacado</span>
-                          )}
+                          {isWholesale && <span className="cart-drawer__wholesale-badge">Atacado</span>}
                         </span>
                       </div>
-                      <div className="cart-drawer__review-subtotal">
-                        {formatCurrency(effPrice * item.quantity)}
-                      </div>
+                      <div className="cart-drawer__review-subtotal">{formatCurrency(effPrice * item.quantity)}</div>
                     </div>
                   )
                 })}
@@ -300,38 +271,17 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             </div>
 
             {step === 'cart' ? (
-              <button
-                onClick={handleProceedToReview}
-                disabled={isValidating}
-                className="btn btn-primary btn-lg cart-drawer__checkout-btn"
-                id="btn-cart-review"
-              >
+              <button onClick={handleProceedToReview} disabled={isValidating} className="btn btn-primary btn-lg cart-drawer__checkout-btn" id="btn-cart-review">
                 {isValidating ? (
-                  <>
-                    <div className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
-                    Verificando...
-                  </>
+                  <><div className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />Verificando...</>
                 ) : (
-                  <>
-                    Revisar pedido
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                    </svg>
-                  </>
+                  <>Revisar pedido <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></>
                 )}
               </button>
             ) : (
-              <button
-                onClick={handleSendWhatsapp}
-                disabled={isSendingOrder}
-                className="btn btn-whatsapp cart-drawer__checkout-btn"
-                id="btn-send-whatsapp"
-              >
+              <button onClick={handleSendWhatsapp} disabled={isSendingOrder} className="btn btn-whatsapp cart-drawer__checkout-btn" id="btn-send-whatsapp">
                 {isSendingOrder ? (
-                  <>
-                    <div className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: 'white' }} />
-                    Registrando...
-                  </>
+                  <><div className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: 'white' }} />Registrando...</>
                 ) : (
                   <>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -352,88 +302,48 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 // ── Item individual do carrinho ──
 interface CartItemRowProps {
   item: CartItem
+  globalMinQty: number
+  totalItems: number
   onRemove: () => void
   onUpdateQty: (qty: number) => void
 }
 
-function CartItemRow({ item, onRemove, onUpdateQty }: CartItemRowProps) {
+function CartItemRow({ item, globalMinQty, totalItems, onRemove, onUpdateQty }: CartItemRowProps) {
   const [imgError, setImgError] = useState(false)
 
-  // Calcula preço efetivo considerando desconto de atacado
-  const effectivePrice =
-    item.wholesalePrice != null &&
-    item.wholesaleMinQty != null &&
-    item.quantity >= item.wholesaleMinQty
-      ? item.wholesalePrice
-      : item.price
+  const effectivePrice = calcEffectivePrice(item, totalItems, globalMinQty)
   const isWholesale = effectivePrice !== item.price
 
   return (
     <li className="cart-item">
-      {/* Imagem */}
       {item.imageUrl && !imgError ? (
-        <img
-          src={item.imageUrl}
-          alt={item.name}
-          className="cart-item__image"
-          onError={() => setImgError(true)}
-        />
+        <img src={item.imageUrl} alt={item.name} className="cart-item__image" onError={() => setImgError(true)} />
       ) : (
         <div className="cart-item__image-placeholder" aria-hidden="true">📦</div>
       )}
 
-      {/* Info */}
       <div className="cart-item__info">
         <div className="cart-item__name">{item.name}</div>
-        <div className="cart-item__meta">
-          {item.color} · {item.size}
-        </div>
+        <div className="cart-item__meta">{item.color} · {item.size}</div>
         <div className="cart-item__price">
           {formatCurrency(effectivePrice)}/un
-          {isWholesale && (
-            <span className="cart-drawer__wholesale-badge">Atacado</span>
-          )}
+          {isWholesale && <span className="cart-drawer__wholesale-badge">Atacado</span>}
         </div>
 
-        {/* Controles de quantidade */}
         <div className="cart-item__qty-controls">
-          <button
-            onClick={() => onUpdateQty(item.quantity - 1)}
-            className="cart-item__qty-btn"
-            aria-label="Diminuir quantidade"
-            id={`btn-qty-minus-${item.productId}`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
+          <button onClick={() => onUpdateQty(item.quantity - 1)} className="cart-item__qty-btn" aria-label="Diminuir quantidade" id={`btn-qty-minus-${item.productId}`}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
-          <span className="cart-item__qty" aria-label={`Quantidade: ${item.quantity}`}>
-            {item.quantity}
-          </span>
-          <button
-            onClick={() => onUpdateQty(item.quantity + 1)}
-            className="cart-item__qty-btn"
-            aria-label="Aumentar quantidade"
-            id={`btn-qty-plus-${item.productId}`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
+          <span className="cart-item__qty" aria-label={`Quantidade: ${item.quantity}`}>{item.quantity}</span>
+          <button onClick={() => onUpdateQty(item.quantity + 1)} className="cart-item__qty-btn" aria-label="Aumentar quantidade" id={`btn-qty-plus-${item.productId}`}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </div>
       </div>
 
-      {/* Subtotal e remover */}
       <div className="cart-item__right">
-        <span className="cart-item__subtotal">
-          {formatCurrency(effectivePrice * item.quantity)}
-        </span>
-        <button
-          onClick={onRemove}
-          className="cart-item__remove"
-          aria-label={`Remover ${item.name} do carrinho`}
-          id={`btn-remove-${item.productId}`}
-        >
+        <span className="cart-item__subtotal">{formatCurrency(effectivePrice * item.quantity)}</span>
+        <button onClick={onRemove} className="cart-item__remove" aria-label={`Remover ${item.name} do carrinho`} id={`btn-remove-${item.productId}`}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
           </svg>

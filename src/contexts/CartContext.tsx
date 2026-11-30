@@ -14,6 +14,12 @@ interface CartContextValue {
   items: CartItem[]
   totalItems: number
   totalPrice: number // in centavos
+  /**
+   * Retorna o preço efetivo de um item levando em conta:
+   * 1. atacado global (soma de todos os itens >= globalWholesaleMinQty)
+   * 2. atacado por item (quantidade daquele item >= wholesaleMinQty)
+   */
+  getEffectivePrice: (item: CartItem, globalMinQty?: number) => number
   addItem: (item: CartItem) => void
   removeItem: (productId: string, size?: string) => void
   updateQuantity: (productId: string, quantity: number, size?: string) => void
@@ -25,6 +31,7 @@ const CartContext = createContext<CartContextValue>({
   items: [],
   totalItems: 0,
   totalPrice: 0,
+  getEffectivePrice: (item) => item.price,
   addItem: () => {},
   removeItem: () => {},
   updateQuantity: () => {},
@@ -50,6 +57,35 @@ function saveCartToStorage(items: CartItem[]): void {
   }
 }
 
+/**
+ * Calcula o preço efetivo de um item.
+ * Prioridade: atacado global > atacado por item > preço normal.
+ */
+export function calcEffectivePrice(
+  item: CartItem,
+  totalCartItems: number,
+  globalMinQty?: number
+): number {
+  // 1. Atacado global: soma de TODOS os itens do carrinho >= mínimo global
+  if (
+    globalMinQty != null &&
+    globalMinQty > 0 &&
+    totalCartItems >= globalMinQty &&
+    item.wholesalePrice != null
+  ) {
+    return item.wholesalePrice
+  }
+  // 2. Atacado por item individual
+  if (
+    item.wholesalePrice != null &&
+    item.wholesaleMinQty != null &&
+    item.quantity >= item.wholesaleMinQty
+  ) {
+    return item.wholesalePrice
+  }
+  return item.price
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadCartFromStorage)
 
@@ -59,8 +95,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items])
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
+
+  // totalPrice sem atacado global (usado internamente; o CartDrawer recalcula com o global)
   const totalPrice = items.reduce((sum, item) => {
-    // Aplica preço de atacado quando a quantidade mínima for atingida
     const effectivePrice =
       item.wholesalePrice != null &&
       item.wholesaleMinQty != null &&
@@ -69,6 +106,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         : item.price
     return sum + effectivePrice * item.quantity
   }, 0)
+
+  const getEffectivePrice = useCallback(
+    (item: CartItem, globalMinQty?: number) =>
+      calcEffectivePrice(item, totalItems, globalMinQty),
+    [totalItems]
+  )
 
   // Chave única para identificar um item: combina productId + size (para variantes)
   function itemKey(productId: string, size: string) {
@@ -140,6 +183,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         items,
         totalItems,
         totalPrice,
+        getEffectivePrice,
         addItem,
         removeItem,
         updateQuantity,

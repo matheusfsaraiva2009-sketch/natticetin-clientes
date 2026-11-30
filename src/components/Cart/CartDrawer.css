@@ -504,3 +504,31 @@
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+/* ── Banner de atacado global ── */
+.cart-drawer__wholesale-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  border: 1.5px dashed rgba(196, 154, 60, 0.4);
+  background: rgba(196, 154, 60, 0.07);
+  color: #7a5a1a;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.cart-drawer__wholesale-banner--active {
+  border-color: rgba(107, 158, 107, 0.5);
+  background: rgba(107, 158, 107, 0.09);
+  color: #3a6b3a;
+}
+
+.cart-drawer__wholesale-banner__icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}

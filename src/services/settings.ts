@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   heroTitle: 'Cuide do seu cabelo com elegância',
   heroSubtitle: 'Toucas dupla face e scrunchies de cetim que protegem e embelezam.',
   primaryEmail: '',
+  globalWholesaleMinQty: 0,
 }
 
 /**

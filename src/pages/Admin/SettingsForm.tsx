@@ -22,6 +22,7 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
     heroTitle: '',
     heroSubtitle: '',
     primaryEmail: '',
+    globalWholesaleMinQty: 0,
   })
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -34,12 +35,12 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
 
   useEffect(() => {
     getStoreSettings().then((settings) => {
-      setForm(settings)
+      setForm({ globalWholesaleMinQty: 0, ...settings })
       setIsLoading(false)
     })
   }, [])
 
-  function setField(key: keyof StoreSettings, value: string) {
+  function setField(key: keyof StoreSettings, value: string | number) {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
@@ -55,9 +56,8 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
       setField('logoUrl', dataUrl)
     } catch {
       try {
-        // Exclui a logo antiga do Storage (pode ter extensao diferente) antes de enviar a nova
         if (form.logoUrl && form.logoUrl.startsWith('http')) {
-          await deleteImageByUrl(form.logoUrl).catch(() => { /* ignora se não existir */ })
+          await deleteImageByUrl(form.logoUrl).catch(() => {})
         }
         const url = await uploadBrandLogo(file, (p) => setLogoProgress(p))
         setField('logoUrl', url)
@@ -82,9 +82,8 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
       setField('heroImageUrl', dataUrl)
     } catch {
       try {
-        // Exclui a imagem hero antiga do Storage antes de enviar a nova
         if (form.heroImageUrl && form.heroImageUrl.startsWith('http')) {
-          await deleteImageByUrl(form.heroImageUrl).catch(() => { /* ignora se não existir */ })
+          await deleteImageByUrl(form.heroImageUrl).catch(() => {})
         }
         const url = await uploadHeroImage(file, (p) => setHeroProgress(p))
         setField('heroImageUrl', url)
@@ -117,17 +116,13 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
   return (
     <form onSubmit={handleSubmit} className="settings-form animate-fade-in" noValidate>
       {logoUploadError && (
-        <div className="alert alert-error" style={{ marginBottom: 'var(--space-6)' }}>
-          Logo: {logoUploadError}
-        </div>
+        <div className="alert alert-error" style={{ marginBottom: 'var(--space-6)' }}>Logo: {logoUploadError}</div>
       )}
       {heroUploadError && (
-        <div className="alert alert-error" style={{ marginBottom: 'var(--space-6)' }}>
-          Hero: {heroUploadError}
-        </div>
+        <div className="alert alert-error" style={{ marginBottom: 'var(--space-6)' }}>Hero: {heroUploadError}</div>
       )}
 
-      {/* Identidade */}
+      {/* ── Identidade ── */}
       <section className="settings-section">
         <h2 className="settings-section__title">Identidade da marca</h2>
         <div className="settings-section__grid">
@@ -148,24 +143,14 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
             <input id="sf-footer-text" type="text" value={form.footerText} onChange={(e) => setField('footerText', e.target.value)} className="form-input" placeholder="© 2025 Val Acessórios. Todos os direitos reservados." />
           </div>
         </div>
-
-        {/* Logo */}
         <div className="settings-upload-row">
           <div>
             <label className="form-label">Logo da marca</label>
             <p className="form-hint">PNG ou SVG com fundo transparente. Máx. 5 MB.</p>
           </div>
           <div className="settings-upload-preview">
-            {form.logoUrl && (
-              <img src={form.logoUrl} alt="Logo atual" className="settings-upload-preview__img" />
-            )}
-            <button
-              type="button"
-              onClick={() => logoInputRef.current?.click()}
-              className="btn btn-ghost btn-sm"
-              disabled={logoProgress !== null}
-              id="btn-upload-logo"
-            >
+            {form.logoUrl && <img src={form.logoUrl} alt="Logo atual" className="settings-upload-preview__img" />}
+            <button type="button" onClick={() => logoInputRef.current?.click()} className="btn btn-ghost btn-sm" disabled={logoProgress !== null} id="btn-upload-logo">
               {logoProgress !== null ? `Enviando... ${logoProgress}%` : form.logoUrl ? 'Trocar logo' : 'Enviar logo'}
             </button>
             <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="sr-only" id="sf-logo-input" />
@@ -173,7 +158,7 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
         </div>
       </section>
 
-      {/* Hero */}
+      {/* ── Hero ── */}
       <section className="settings-section">
         <h2 className="settings-section__title">Seção principal (Hero)</h2>
         <div className="settings-section__grid">
@@ -192,16 +177,8 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
             <p className="form-hint">Foto da loja ou produto. Recomendado: 1920×1080. Máx. 5 MB.</p>
           </div>
           <div className="settings-upload-preview">
-            {form.heroImageUrl && (
-              <img src={form.heroImageUrl} alt="Hero atual" className="settings-upload-preview__img" />
-            )}
-            <button
-              type="button"
-              onClick={() => heroInputRef.current?.click()}
-              className="btn btn-ghost btn-sm"
-              disabled={heroProgress !== null}
-              id="btn-upload-hero"
-            >
+            {form.heroImageUrl && <img src={form.heroImageUrl} alt="Hero atual" className="settings-upload-preview__img" />}
+            <button type="button" onClick={() => heroInputRef.current?.click()} className="btn btn-ghost btn-sm" disabled={heroProgress !== null} id="btn-upload-hero">
               {heroProgress !== null ? `Enviando... ${heroProgress}%` : form.heroImageUrl ? 'Trocar imagem' : 'Enviar imagem'}
             </button>
             <input ref={heroInputRef} type="file" accept="image/*" onChange={handleHeroUpload} className="sr-only" id="sf-hero-input" />
@@ -209,7 +186,7 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
         </div>
       </section>
 
-      {/* Contato */}
+      {/* ── Contato ── */}
       <section className="settings-section">
         <h2 className="settings-section__title">Contato e redes sociais</h2>
         <div className="settings-section__grid">
@@ -240,13 +217,47 @@ export function SettingsForm({ onSaved }: SettingsFormProps) {
         </div>
       </section>
 
+      {/* ── Atacado Global ── */}
+      <section className="settings-section">
+        <h2 className="settings-section__title">Preço de atacado global</h2>
+        <p className="settings-section__description">
+          Defina uma quantidade mínima de itens no carrinho — somando <strong>todos os produtos</strong> — para que os preços de atacado sejam aplicados automaticamente.
+          Deixe em <strong>0</strong> para desativar (nesse caso, só o atacado individual por produto funciona).
+        </p>
+        <div className="settings-section__grid">
+          <div className="form-group">
+            <label htmlFor="sf-global-wholesale-min" className="form-label">
+              Mínimo de itens para atacado global
+            </label>
+            <input
+              id="sf-global-wholesale-min"
+              type="number"
+              min={0}
+              step={1}
+              value={form.globalWholesaleMinQty ?? 0}
+              onChange={(e) => {
+                const v = parseInt(e.target.value, 10)
+                setField('globalWholesaleMinQty', isNaN(v) || v < 0 ? 0 : v)
+              }}
+              className="form-input"
+              placeholder="Ex: 10"
+              style={{ maxWidth: 180 }}
+            />
+            <span className="form-hint">
+              {(form.globalWholesaleMinQty ?? 0) > 0
+                ? `✅ Clientes que somarem ${form.globalWholesaleMinQty} ou mais itens no carrinho ganham preço de atacado em todos os produtos.`
+                : 'Atacado global desativado.'}
+            </span>
+          </div>
+        </div>
+      </section>
+
       <div className="product-form__actions">
         <button type="submit" className="btn btn-primary btn-lg" disabled={isSaving} id="btn-settings-save">
-          {isSaving ? (
-            <><div className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: 'white' }} /> Salvando...</>
-          ) : (
-            'Salvar configurações'
-          )}
+          {isSaving
+            ? <><div className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: 'white' }} /> Salvando...</>
+            : 'Salvar configurações'
+          }
         </button>
       </div>
     </form>

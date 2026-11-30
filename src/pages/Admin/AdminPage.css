@@ -591,6 +591,14 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+.settings-section__description {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: var(--space-5);
+  margin-top: calc(var(--space-5) * -1 + var(--space-2));
+}
+
 .settings-section__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
