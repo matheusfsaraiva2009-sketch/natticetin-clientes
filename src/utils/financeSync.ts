@@ -23,6 +23,7 @@ interface FinanceSale {
   qty:     number   // quantidade total
   price:   number   // preço unitário médio
   total:   number   // total da venda
+  cost?:   number   // custo de fabricação total (opcional)
   status:  'pago'
   notes:   string   // 'Pedido #XXXXXX via site'
   ts:      number   // Date.now()
@@ -90,8 +91,10 @@ async function pushToRtdb(sale: FinanceSale): Promise<void> {
 /**
  * Registra um pedido confirmado como venda nas finanças.
  * Chame após `confirmOrder()` retornar com sucesso.
+ * @param order   - O pedido confirmado
+ * @param cost    - Custo de fabricação total em reais (opcional, informado pelo admin)
  */
-export async function registerOrderAsFinanceSale(order: Order): Promise<void> {
+export async function registerOrderAsFinanceSale(order: Order, cost?: number): Promise<void> {
   // Evita duplicatas
   const existing = readSales()
   if (existing.some((s) => s.orderId === order.id)) return
@@ -108,6 +111,7 @@ export async function registerOrderAsFinanceSale(order: Order): Promise<void> {
     qty:     totalQty,
     price:   avgPrice,
     total:   order.totalPrice / 100,
+    ...(cost !== undefined && cost > 0 ? { cost } : {}),
     status:  'pago',
     notes:   `Pedido #${shortId} via site`,
     ts:      Date.now(),

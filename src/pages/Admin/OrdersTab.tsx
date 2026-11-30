@@ -7,6 +7,12 @@ import './OrdersTab.css'
 
 type FilterStatus = 'all' | 'pending' | 'confirmed' | 'rejected'
 
+// Etapas do modal de confirmação
+// 'confirm'  → "Confirmar pedido?"
+// 'finance'  → "Enviar para Finanças?" + campo de custo
+// 'skip-warn'→ "Tem certeza que não quer registrar nas Finanças?"
+type ConfirmStep = 'confirm' | 'finance' | 'skip-warn'
+
 export function OrdersTab() {
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -15,6 +21,8 @@ export function OrdersTab() {
   const [rejectModal, setRejectModal] = useState<Order | null>(null)
   const [rejectNotes, setRejectNotes] = useState('')
   const [confirmModal, setConfirmModal] = useState<Order | null>(null)
+  const [confirmStep, setConfirmStep] = useState<ConfirmStep>('confirm')
+  const [costInput, setCostInput] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
@@ -35,23 +43,53 @@ export function OrdersTab() {
   const filtered = orders.filter((o) => filter === 'all' || o.status === filter)
   const pendingCount = orders.filter((o) => o.status === 'pending').length
 
-  async function handleConfirmModal() {
+  // Abre o modal de confirmação, sempre começa na etapa 'confirm'
+  function openConfirmModal(order: Order) {
+    setConfirmModal(order)
+    setConfirmStep('confirm')
+    setCostInput('')
+  }
+
+  function closeConfirmModal() {
+    setConfirmModal(null)
+    setConfirmStep('confirm')
+    setCostInput('')
+  }
+
+  // Passo 1 → confirma o pedido no Firestore e avança para a etapa 'finance'
+  async function handleConfirmOrder() {
     if (!confirmModal) return
     setProcessingId(confirmModal.id)
     try {
       await confirmOrder(confirmModal.id)
-      // Registra automaticamente nas finanças (best-effort, não bloqueia UI)
-      void registerOrderAsFinanceSale({
-        ...confirmModal,
-        confirmedAt: new Date(),
-      })
-      setConfirmModal(null)
+      setConfirmStep('finance')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao confirmar pedido.'
       alert(`Erro: ${msg}`)
     } finally {
       setProcessingId(null)
     }
+  }
+
+  // Passo 2 → admin clicou "Sim, enviar para Finanças"
+  async function handleSendToFinance() {
+    if (!confirmModal) return
+    const cost = parseFloat(costInput.replace(',', '.'))
+    void registerOrderAsFinanceSale(
+      { ...confirmModal, confirmedAt: new Date() },
+      isNaN(cost) || cost <= 0 ? undefined : cost
+    )
+    closeConfirmModal()
+  }
+
+  // Passo 2 → admin clicou "Não" → vai para aviso de confirmação
+  function handleSkipFinanceRequest() {
+    setConfirmStep('skip-warn')
+  }
+
+  // Passo 3 → admin confirmou que não quer enviar para Finanças
+  function handleSkipFinanceConfirmed() {
+    closeConfirmModal()
   }
 
   async function handleRejectConfirm() {
@@ -201,7 +239,7 @@ export function OrdersTab() {
                     {order.status === 'pending' && (
                       <div className="order-card__actions">
                         <button
-                          onClick={() => setConfirmModal(order)}
+                          onClick={() => openConfirmModal(order)}
                           disabled={processingId === order.id}
                           className="btn btn-success"
                           id={`btn-confirm-order-${order.id}`}
@@ -232,47 +270,142 @@ export function OrdersTab() {
         </div>
       )}
 
-      {/* Modal de confirmação */}
+      {/* ═══════════════════════════════════════
+          Modal de confirmação — 3 etapas
+          ═══════════════════════════════════════ */}
       {confirmModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
           <div className="modal">
-            <div className="modal-header">
-              <h2 id="confirm-modal-title" className="modal-title">Confirmar pedido</h2>
-              <button
-                onClick={() => setConfirmModal(null)}
-                className="cart-drawer__close"
-                aria-label="Fechar"
-                id="btn-confirm-modal-close"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-              </button>
-            </div>
-            <div className="modal-body">
-              <p>Confirmar pedido <strong>#{confirmModal.id.slice(-6).toUpperCase()}</strong>?</p>
-              <p className="form-hint" style={{ marginTop: 'var(--space-2)' }}>
-                O estoque será descontado automaticamente.
-              </p>
-              <p className="form-hint order-finance-note" style={{ marginTop: 'var(--space-2)' }}>
-                📊 A venda será registrada automaticamente nas <strong>Finanças</strong>.
-              </p>
-            </div>
-            <div className="modal-footer">
-              <button onClick={() => setConfirmModal(null)} className="btn btn-ghost" id="btn-confirm-cancel">
-                Cancelar
-              </button>
-              <button
-                onClick={handleConfirmModal}
-                disabled={processingId === confirmModal.id}
-                className="btn btn-success"
-                id="btn-confirm-submit"
-              >
-                {processingId === confirmModal.id ? (
-                  <><div className="spinner" style={{ width: 14, height: 14, borderWidth: 2, borderTopColor: 'white' }} /> Confirmando...</>
-                ) : 'Confirmar e descontar estoque'}
-              </button>
-            </div>
+
+            {/* ── Etapa 1: Confirmar pedido? ── */}
+            {confirmStep === 'confirm' && (
+              <>
+                <div className="modal-header">
+                  <h2 id="confirm-modal-title" className="modal-title">Confirmar pedido</h2>
+                  <button
+                    onClick={closeConfirmModal}
+                    className="cart-drawer__close"
+                    aria-label="Fechar"
+                    id="btn-confirm-modal-close"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                </div>
+                <div className="modal-body">
+                  <p>Confirmar pedido <strong>#{confirmModal.id.slice(-6).toUpperCase()}</strong>?</p>
+                  <p className="form-hint" style={{ marginTop: 'var(--space-2)' }}>
+                    O estoque será descontado automaticamente.
+                  </p>
+                </div>
+                <div className="modal-footer">
+                  <button onClick={closeConfirmModal} className="btn btn-ghost" id="btn-confirm-cancel">
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleConfirmOrder}
+                    disabled={processingId === confirmModal.id}
+                    className="btn btn-success"
+                    id="btn-confirm-submit"
+                  >
+                    {processingId === confirmModal.id ? (
+                      <><div className="spinner" style={{ width: 14, height: 14, borderWidth: 2, borderTopColor: 'white' }} /> Confirmando...</>
+                    ) : 'Confirmar e descontar estoque'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* ── Etapa 2: Mandar para Finanças? ── */}
+            {confirmStep === 'finance' && (
+              <>
+                <div className="modal-header">
+                  <h2 id="confirm-modal-title" className="modal-title">📊 Registrar nas Finanças?</h2>
+                </div>
+                <div className="modal-body">
+                  <p>
+                    Pedido <strong>#{confirmModal.id.slice(-6).toUpperCase()}</strong> confirmado com sucesso!
+                  </p>
+                  <p className="form-hint" style={{ marginTop: 'var(--space-2)' }}>
+                    Deseja registrar esta venda no app de Finanças?
+                  </p>
+
+                  <div className="form-group confirm-modal__cost-group">
+                    <label className="form-label" htmlFor="finance-cost">
+                      Custo de fabricação (opcional)
+                    </label>
+                    <div className="confirm-modal__cost-input-wrap">
+                      <span className="confirm-modal__cost-prefix">R$</span>
+                      <input
+                        id="finance-cost"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="form-input confirm-modal__cost-input"
+                        placeholder="0,00"
+                        value={costInput}
+                        onChange={(e) => setCostInput(e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+                    <span className="form-hint">
+                      Deixe em branco se não souber agora. Você pode editar depois nas Finanças.
+                    </span>
+                  </div>
+                </div>
+                <div className="modal-footer confirm-modal__finance-footer">
+                  <button
+                    onClick={handleSkipFinanceRequest}
+                    className="btn btn-ghost"
+                    id="btn-finance-skip"
+                  >
+                    Não registrar
+                  </button>
+                  <button
+                    onClick={handleSendToFinance}
+                    className="btn btn-success"
+                    id="btn-finance-confirm"
+                  >
+                    ✓ Sim, enviar para Finanças
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* ── Etapa 3: Aviso ao pular finanças ── */}
+            {confirmStep === 'skip-warn' && (
+              <>
+                <div className="modal-header">
+                  <h2 id="confirm-modal-title" className="modal-title">⚠️ Tem certeza?</h2>
+                </div>
+                <div className="modal-body">
+                  <p>
+                    A venda do pedido <strong>#{confirmModal.id.slice(-6).toUpperCase()}</strong> <strong>não será registrada</strong> nas Finanças.
+                  </p>
+                  <p className="form-hint" style={{ marginTop: 'var(--space-2)' }}>
+                    Você pode registrá-la manualmente no app de Finanças depois, se quiser.
+                  </p>
+                </div>
+                <div className="modal-footer">
+                  <button
+                    onClick={() => setConfirmStep('finance')}
+                    className="btn btn-success"
+                    id="btn-skip-warn-back"
+                  >
+                    Voltar e registrar
+                  </button>
+                  <button
+                    onClick={handleSkipFinanceConfirmed}
+                    className="btn btn-ghost"
+                    id="btn-skip-warn-confirm"
+                  >
+                    Não registrar mesmo assim
+                  </button>
+                </div>
+              </>
+            )}
+
           </div>
         </div>
       )}
