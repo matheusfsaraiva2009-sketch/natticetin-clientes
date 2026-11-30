@@ -59,11 +59,11 @@ function toYMD(date: Date): string {
 function summarizeItems(order: Order): { prod: string; size: string; avgPrice: number } {
   if (order.items.length === 1) {
     const i = order.items[0]
-    return { prod: i.name, size: i.size ?? '', avgPrice: i.price }
+    return { prod: i.name, size: i.size ?? '', avgPrice: i.price / 100 }
   }
   const names = [...new Set(order.items.map((i) => i.name))]
   const totalQty = order.items.reduce((s, i) => s + i.quantity, 0)
-  const avgPrice = totalQty > 0 ? order.totalPrice / totalQty : 0
+  const avgPrice = totalQty > 0 ? order.totalPrice / totalQty / 100 : 0
   return {
     prod:     names.length <= 2 ? names.join(' + ') : `${names[0]} (+${names.length - 1})`,
     size:     '',
@@ -107,7 +107,7 @@ export async function registerOrderAsFinanceSale(order: Order): Promise<void> {
     size,
     qty:     totalQty,
     price:   avgPrice,
-    total:   order.totalPrice,
+    total:   order.totalPrice / 100,
     status:  'pago',
     notes:   `Pedido #${shortId} via site`,
     ts:      Date.now(),

@@ -80,14 +80,19 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     }
     setIsSendingOrder(true)
     try {
-      const orderId = await createOrder(items)
+      // Monta itens com preço efetivo (atacado aplicado se ativo)
+      const itemsWithEffectivePrice = items.map((i) => ({
+        ...i,
+        price: getEffectivePrice(i),
+      }))
+      const orderId = await createOrder(itemsWithEffectivePrice)
       const message = generateWhatsappMessage(
-        items.map((i) => ({
+        itemsWithEffectivePrice.map((i) => ({
           name: i.name,
           category: i.category,
           color: i.color,
           size: i.size,
-          price: getEffectivePrice(i),
+          price: i.price,
           quantity: i.quantity,
         })),
         orderId,
@@ -232,7 +237,7 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   const effPrice = getEffectivePrice(item)
                   const isWholesale = effPrice !== item.price
                   return (
-                    <div key={item.productId} className="cart-drawer__review-item">
+                    <div key={`${item.productId}__${item.size}`} className="cart-drawer__review-item">
                       {item.imageUrl && (
                         <img
                           src={item.imageUrl}

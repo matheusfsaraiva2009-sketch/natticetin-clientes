@@ -20,7 +20,9 @@ export function ProductCard({ product }: ProductCardProps) {
 
   // Tamanho selecionado (variante ou fallback)
   const [selectedVariant, setSelectedVariant] = useState<SizeVariant | null>(
-    hasVariants ? product.variants[0] : null
+    hasVariants
+      ? (product.variants.find((v) => v.stock > 0) ?? product.variants[0] ?? null)
+      : null
   )
 
   // Dados ativos (variant ou produto direto)
