@@ -13,6 +13,10 @@
   animation: fadeInUp 0.45s ease both;
   box-shadow: 0 2px 12px rgba(121, 92, 73, 0.08);
   border: 1px solid rgba(121, 92, 73, 0.10);
+  /* Impede que o card ultrapasse a coluna do grid */
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 /* Clip apenas para a imagem (que precisa de overflow hidden para o border-radius) */

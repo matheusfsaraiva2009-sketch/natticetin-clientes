@@ -103,9 +103,14 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
-  /* Impede scroll horizontal em mobile — evita que a página "flutue" para o lado */
-  overflow-x: hidden;
-  /* Impede o "rubber-band" / navegação por swipe horizontal no Safari iOS */
+  /*
+   * overflow-x: clip é melhor que hidden:
+   * - impede o scroll lateral
+   * - NÃO cria novo stacking context (preserva position:sticky e position:fixed)
+   * - NÃO clippa conteúdo interno dos filhos (evita o corte dos cards)
+   */
+  overflow-x: clip;
+  /* Impede o "rubber-band" / swipe horizontal no Safari/iOS */
   overscroll-behavior-x: none;
 }
 
@@ -117,18 +122,8 @@ body {
   background-color: var(--bg-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  /* Bloqueia scroll horizontal — complementa o do html */
-  overflow-x: hidden;
+  overflow-x: clip;
   overscroll-behavior-x: none;
-  /* Garante que o body não ultrapasse a viewport */
-  max-width: 100vw;
-  position: relative;
-}
-
-/* Container raiz do React — também não pode transbordar para o lado */
-#root {
-  overflow-x: hidden;
-  max-width: 100vw;
 }
 
 img {

@@ -108,6 +108,12 @@
   align-items: stretch;
 }
 
+/* Garante que nenhum item ultrapasse a largura da coluna */
+.product-grid__grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 900px) {
   .product-grid__grid {
     grid-template-columns: repeat(2, 1fr);
